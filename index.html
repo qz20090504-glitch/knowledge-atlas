@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f5">
+<title>Knowledge Atlas</title>
+<style>
+:root{--bg:#f5f7f5;--panel:#fff;--ink:#24312b;--muted:#718078;--line:#dce5df;--green:#269b72;--shadow:0 8px 28px rgba(27,52,39,.09)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:750;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500}
+.actions{display:flex;gap:7px}button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:9px 11px;font-size:13px;font-weight:600}button.primary{background:var(--green);color:#fff;border-color:var(--green)}button:active{transform:scale(.98)}
+main{padding:12px 12px 88px;max-width:900px;margin:auto}.intro{display:flex;align-items:center;justify-content:space-between;margin:5px 2px 11px}.intro h1{font-size:19px;margin:0}.intro p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.mapwrap{position:relative;height:min(65vh,590px);min-height:420px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background-color:#fbfcfb;background-image:radial-gradient(#dce5df 1px,transparent 1px);background-size:19px 19px;box-shadow:var(--shadow);touch-action:none}
+#map{width:100%;height:100%;display:block;touch-action:none}#edges line{stroke:#a8b8ae;stroke-width:2.2;stroke-linecap:round}#edges line.cross{stroke:#269b72;stroke-width:2.8;stroke-dasharray:6 5}
+.node{cursor:pointer}.node rect{stroke-width:1.5;rx:13}.node text{font-size:12px;font-weight:650;fill:#26362e;pointer-events:none}.node .sub{font-size:9px;font-weight:500;fill:#5d6d63}.node.selected rect{stroke:#203b2d;stroke-width:3}
+.map-tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}.map-tools button{box-shadow:0 3px 12px #203b2d1a}
+.legend{display:flex;gap:7px;overflow:auto;padding:12px 1px 2px}.pill{white-space:nowrap;border:1px solid var(--line);background:#fff;padding:7px 10px;border-radius:999px;font-size:11px;color:#4d5c53}.pill.active{background:#e6f4ec;border-color:#9bcdb0;color:#206a49}
+.section{margin-top:17px;background:#fff;border:1px solid var(--line);border-radius:17px;padding:14px}.section h2{font-size:14px;margin:0 0 9px}.hint{font-size:11px;color:var(--muted);line-height:1.6}.stats{display:flex;gap:8px}.stat{flex:1;background:#f6f8f6;border-radius:12px;padding:10px}.stat b{font-size:18px;display:block}.stat span{font-size:10px;color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 5px calc(8px + env(safe-area-inset-bottom));z-index:6}nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--muted);padding:5px 13px}nav button.active{color:var(--green)}nav strong{font-size:18px;line-height:1}
+.overlay{display:none;position:fixed;inset:0;background:#13221966;z-index:10;align-items:flex-end;justify-content:center}.overlay.show{display:flex}.sheet{background:#fff;width:100%;max-width:650px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 17px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 35px #10201622}.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.sheet h2{font-size:18px;margin:0}.field{margin:12px 0}.field label{display:block;font-size:11px;color:var(--muted);font-weight:650;margin-bottom:6px}.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;font-size:14px;background:#fbfcfb;color:var(--ink)}textarea{min-height:82px;resize:vertical}.row{display:flex;gap:8px}.row>*{flex:1}.sheetactions{display:flex;gap:8px;margin-top:16px}.sheetactions button{flex:1}.danger{color:#b54b4b;border-color:#e7caca}.hidden{display:none!important}
+.listitem{padding:11px 0;border-bottom:1px solid #edf1ee;display:flex;justify-content:space-between;gap:8px;align-items:center}.listitem:last-child{border:0}.listitem b{font-size:13px}.listitem small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+#toast{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:#24352b;color:white;padding:9px 14px;border-radius:999px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}#toast.show{opacity:1}
+@media(min-width:700px){main{padding-top:20px}.mapwrap{height:590px}.sheet{border-radius:22px;margin-bottom:20px}.overlay{align-items:center}.sheet{max-height:85vh}}
+</style>
+</head>
+<body>
+<header><div class="brand">Knowledge Atlas<small>自分の知識を蓄積し、つなげる</small></div><div class="actions"><button id="exportBtn">書き出し</button><button class="primary" id="addBtn">＋ 追加</button></div></header>
+<main>
+ <div class="intro"><div><h1 id="pageTitle">知識の地図</h1><p id="pageSub">6つの島を俯瞰して、知識同士をつなぐ</p></div><button id="resetView">全体表示</button></div>
+ <div class="mapwrap" id="mapwrap"><svg id="map" viewBox="0 0 720 540" aria-label="知識マップ"><g id="edges"></g><g id="nodes"></g></svg><div class="map-tools"><button id="zoomOut">－</button><button id="zoomIn">＋</button></div></div>
+ <div class="legend" id="legend"></div>
+ <div class="section"><h2>知識の蓄積状況</h2><div class="stats"><div class="stat"><b id="nodeCount">0</b><span>知識項目</span></div><div class="stat"><b id="edgeCount">0</b><span>関連線</span></div><div class="stat"><b id="learnedCount">0</b><span>学習済み</span></div></div><p class="hint">ノードをタップすると詳細を編集できます。ノードを長押ししてドラッグすると位置を変更できます。関連線は詳細画面から追加します。</p></div>
+ <div class="section" id="listSection"><h2>最近追加した知識</h2><div id="recentList"></div></div>
+</main>
+<nav><button class="active" data-tab="map"><strong>⌘</strong>マップ</button><button data-tab="list"><strong>☷</strong>一覧</button><button data-tab="add"><strong>＋</strong>追加</button><button data-tab="settings"><strong>⚙</strong>設定</button></nav>
+<div class="overlay" id="overlay"><div class="sheet"><div class="sheethead"><h2 id="sheetTitle">知識を追加</h2><button id="closeSheet">閉じる</button></div><div id="sheetBody"></div></div></div>
+<div id="toast"></div><input type="file" id="importFile" accept="application/json" class="hidden">
+<script>
+const cats=[
+ {id:'science',name:'進化・科学',color:'#4C8CCB',fill:'#E7F0FA',x:150,y:115,items:['重力・抗重力','二足歩行','脊椎動物の進化','運動器の進化','飛行・移動の仕組み']},
+ {id:'medical',name:'医学・脳科学',color:'#9A70B5',fill:'#F4E9F7',x:565,y:115,items:['神経科学','脳の可塑性','報酬系・ドーパミン','運動制御','疼痛・組織修復']},
+ {id:'finance',name:'経済・投資',color:'#42966A',fill:'#E7F3E9',x:150,y:405,items:['経済の仕組み','高配当株','企業分析','資産形成・複利','金融政策・金利']},
+ {id:'ai',name:'AI',color:'#C47B4D',fill:'#FCEDE5',x:565,y:405,items:['生成AIの仕組み','AIの教育活用','AIによる情報整理','業務効率化','AIと社会']},
+ {id:'education',name:'教育・子育て・学習科学',color:'#B4943D',fill:'#F9F1D9',x:360,y:260,items:['発達学','学習科学','認知・記憶','動機づけ','遊びと教育']},
+ {id:'health',name:'健康',color:'#399B99',fill:'#E4F2F2',x:360,y:470,items:['睡眠','筋力トレーニング','栄養・代謝','身体活動','健康管理']}
+];
+const seedNodes=[];let seq=1;
+cats.forEach(c=>{seedNodes.push({id:'n'+seq++,title:c.name,category:c.id,parent:null,x:c.x,y:c.y,kind:'category',status:'学習中',note:'',question:'',source:''});});
+const state={nodes:seedNodes,edges:[],nextId:seq,filter:'all'};
+let view={scale:1,tx:0,ty:0};let selected=null,drag=null,longTimer=null,longFired=false;
+const $=id=>document.getElementById(id),svgNS='http://www.w3.org/2000/svg';
+function save(){localStorage.setItem('knowledgeAtlasV1',JSON.stringify(state));}
+function load(){try{const d=JSON.parse(localStorage.getItem('knowledgeAtlasV1'));if(d&&Array.isArray(d.nodes)){state.nodes=d.nodes;state.edges=d.edges||[];state.nextId=d.nextId||state.nodes.length+1;}}catch(e){}}
+function cat(id){return cats.find(c=>c.id===id)||cats[0]}
+function parentNode(n){return state.nodes.find(x=>x.id===n.parent)}
+function children(parent){return state.nodes.filter(n=>n.parent===parent)}
+function position(n){if(n.kind==='category')return{x:n.x,y:n.y};let p=parentNode(n);if(!p)return{x:n.x,y:n.y};let siblings=children(p.id),i=siblings.indexOf(n),angle=(Math.PI*2*i/Math.max(siblings.length,1))-Math.PI/2;return{x:p.x+Math.cos(angle)*93,y:p.y+Math.sin(angle)*76};}
+function render(){
+ const edges=$('edges'),nodes=$('nodes');edges.innerHTML='';nodes.innerHTML='';
+ state.edges.forEach(e=>{let a=state.nodes.find(n=>n.id===e.from),b=state.nodes.find(n=>n.id===e.to);if(!a||!b)return;let pa=position(a),pb=position(b),l=document.createElementNS(svgNS,'line');l.setAttribute('x1',pa.x);l.setAttribute('y1',pa.y);l.setAttribute('x2',pb.x);l.setAttribute('y2',pb.y);l.setAttribute('class','cross');edges.appendChild(l)});
+ state.nodes.filter(n=>n.parent).forEach(n=>{let p=state.nodes.find(x=>x.id===n.parent);if(!p)return;let a=position(p),b=position(n),l=document.createElementNS(svgNS,'line');l.setAttribute('x1',a.x);l.setAttribute('y1',a.y);l.setAttribute('x2',b.x);l.setAttribute('y2',b.y);edges.appendChild(l)});
+ state.nodes.filter(n=>n.kind==='category').forEach(n=>{let kids=children(n.id),c=cat(n.category),g=document.createElementNS(svgNS,'g');g.setAttribute('class','node'+(selected===n.id?' selected':''));g.dataset.id=n.id;let r=document.createElementNS(svgNS,'rect');r.setAttribute('x',n.x-74);r.setAttribute('y',n.y-24);r.setAttribute('width',148);r.setAttribute('height',48);r.setAttribute('fill',c.fill);r.setAttribute('stroke',c.color);g.appendChild(r);let t=document.createElementNS(svgNS,'text');t.setAttribute('x',n.x);t.setAttribute('y',n.y+1);t.setAttribute('text-anchor','middle');t.textContent=n.title;g.appendChild(t);let sub=document.createElementNS(svgNS,'text');sub.setAttribute('class','sub');sub.setAttribute('x',n.x);sub.setAttribute('y',n.y+15);sub.setAttribute('text-anchor','middle');sub.textContent=kids.length+'項目';g.appendChild(sub);nodes.appendChild(g);});
+ state.nodes.filter(n=>n.parent).forEach(n=>{let p=position(n),c=cat(n.category),g=document.createElementNS(svgNS,'g');g.setAttribute('class','node'+(selected===n.id?' selected':''));g.dataset.id=n.id;let r=document.createElementNS(svgNS,'rect');r.setAttribute('x',p.x-54);r.setAttribute('y',p.y-15);r.setAttribute('width',108);r.setAttribute('height',30);r.setAttribute('fill','#fff');r.setAttribute('stroke',c.color);g.appendChild(r);let t=document.createElementNS(svgNS,'text');t.setAttribute('x',p.x);t.setAttribute('y',p.y+4);t.setAttribute('text-anchor','middle');t.textContent=n.title.length>12?n.title.slice(0,11)+'…':n.title;g.appendChild(t);nodes.appendChild(g);});
+ $('nodeCount').textContent=state.nodes.filter(n=>n.kind!=='category').length;$('edgeCount').textContent=state.edges.length;$('learnedCount').textContent=state.nodes.filter(n=>n.status==='学習済み').length;
+ $('legend').innerHTML='';cats.forEach(c=>{let b=document.createElement('button');b.className='pill'+(state.filter===c.id?' active':'');b.textContent=c.name;b.onclick=()=>{state.filter=state.filter===c.id?'all':c.id;renderList();render()};$('legend').appendChild(b)});
+ renderList();applyView();
+}
+function applyView(){let g=$('nodes'),e=$('edges');let tr=`translate(${view.tx} ${view.ty}) scale(${view.scale})`;g.setAttribute('transform',tr);e.setAttribute('transform',tr)}
+function renderList(){let arr=state.nodes.filter(n=>n.kind!=='category'&&(state.filter==='all'||n.category===state.filter)).slice().reverse().slice(0,8);$('recentList').innerHTML=arr.length?'':'<p class="hint">まだ知識がありません。「＋追加」から登録してみましょう。</p>';arr.forEach(n=>{let d=document.createElement('div');d.className='listitem';d.innerHTML=`<div><b></b><small></small></div><span>›</span>`;d.querySelector('b').textContent=n.title;d.querySelector('small').textContent=cat(n.category).name+' ・ '+n.status;d.onclick=()=>openNode(n.id);$('recentList').appendChild(d)});}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1800)}
+function openSheet(title,html){$('sheetTitle').textContent=title;$('sheetBody').innerHTML=html;$('overlay').classList.add('show')}
+function closeSheet(){$('overlay').classList.remove('show')}
+$('closeSheet').onclick=closeSheet;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeSheet()};
+function addForm(existing=null){let n=existing||{};openSheet(existing?'知識を編集':'新しい知識を追加',`
+ <div class="field"><label>知識の名前</label><input id="fTitle" placeholder="例：神経可塑性" value="${esc(n.title||'')}"></div>
+ <div class="field"><label>カテゴリー</label><select id="fCat">${cats.map(c=>`<option value="${c.id}" ${n.category===c.id?'selected':''}>${c.name}</option>`).join('')}</select></div>
+ <div class="field"><label>上位項目（任意）</label><select id="fParent"><option value="">カテゴリー直下</option>${state.nodes.filter(x=>x.kind!=='category'&&(!existing||x.id!==existing.id)).map(x=>`<option value="${x.id}" ${n.parent===x.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></div>
+ <div class="field"><label>学んだこと</label><textarea id="fNote" placeholder="理解した内容や要点を記録">${esc(n.note||'')}</textarea></div>
+ <div class="field"><label>疑問・深掘りしたいこと</label><textarea id="fQuestion" placeholder="次に調べたいこと">${esc(n.question||'')}</textarea></div>
+ <div class="field"><label>参考資料</label><textarea id="fSource" placeholder="書籍・論文・Webページなど">${esc(n.source||'')}</textarea></div>
+ <div class="field"><label>学習状況</label><select id="fStatus">${['未学習','学習中','学習済み','深掘り中','実践中'].map(s=>`<option ${n.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="sheetactions"><button class="primary" id="saveNode">保存</button>${existing?'<button class="danger" id="deleteNode">削除</button>':''}</div>`);
+ $('saveNode').onclick=()=>{let title=$('fTitle').value.trim();if(!title){toast('知識の名前を入力してください');return}let c=$('fCat').value,parent=$('fParent').value||null;if(parent){let pn=state.nodes.find(x=>x.id===parent);if(pn) c=pn.category}
+ if(existing){Object.assign(existing,{title,category:c,parent,note:$('fNote').value,question:$('fQuestion').value,source:$('fSource').value,status:$('fStatus').value})}else{let id='n'+state.nextId++;state.nodes.push({id,title,category:c,parent,note:$('fNote').value,question:$('fQuestion').value,source:$('fSource').value,status:$('fStatus').value,kind:'knowledge',x:360,y:260})}
+ save();closeSheet();render();toast('保存しました')};
+ if(existing)$('deleteNode').onclick=()=>{if(confirm('この知識を削除しますか？関連する子項目・接続線も削除されます。')){let ids=[existing.id];let more=true;while(more){more=false;state.nodes.forEach(x=>{if(x.parent&&ids.includes(x.parent)&&!ids.includes(x.id)){ids.push(x.id);more=true}})}state.nodes=state.nodes.filter(x=>!ids.includes(x.id));state.edges=state.edges.filter(e=>!ids.includes(e.from)&&!ids.includes(e.to));save();closeSheet();render();toast('削除しました')}};
+}
+function openNode(id){let n=state.nodes.find(x=>x.id===id);if(!n)return;selected=id;render();if(n.kind==='category'){openSheet(n.title,`<p class="hint">このカテゴリーには${children(id).length}件の知識があります。</p><div class="sheetactions"><button class="primary" id="addChild">このカテゴリーに知識を追加</button></div><div id="childList"></div>`);$('addChild').onclick=()=>{closeSheet();addForm();$('fCat').value=n.category};let box=$('childList');children(id).forEach(ch=>{let b=document.createElement('div');b.className='listitem';b.innerHTML='<b></b><span>›</span>';b.querySelector('b').textContent=ch.title;b.onclick=()=>openNode(ch.id);box.appendChild(b)});return}
+ let related=state.edges.filter(e=>e.from===id||e.to===id).map(e=>state.nodes.find(x=>x.id===(e.from===id?e.to:e.from))).filter(Boolean);
+ openSheet(n.title,`<p class="hint">${cat(n.category).name} ・ ${n.status}</p><div class="field"><label>学んだこと</label><div>${esc(n.note||'まだ記録がありません')}</div></div><div class="field"><label>疑問・深掘り</label><div>${esc(n.question||'未登録')}</div></div><div class="field"><label>参考資料</label><div>${esc(n.source||'未登録')}</div></div><div class="field"><label>関連する知識</label><div id="relatedList"></div></div><div class="sheetactions"><button class="primary" id="editNode">編集</button><button id="connectNode">関連線を追加</button></div>`);
+ let box=$('relatedList');if(!related.length)box.innerHTML='<span class="hint">まだ接続されていません。</span>';related.forEach(r=>{let d=document.createElement('div');d.className='listitem';d.textContent=r.title+' ・ '+cat(r.category).name;box.appendChild(d)});
+ $('editNode').onclick=()=>addForm(n);$('connectNode').onclick=()=>connectForm(n);
+}
+function connectForm(n){let options=state.nodes.filter(x=>x.id!==n.id&&x.kind!=='category');openSheet('関連する知識を接続',`<p class="hint">「${esc(n.title)}」と関連する知識を選択してください。カテゴリーをまたいだ接続もできます。</p><div class="field"><label>接続先</label><select id="targetNode">${options.map(x=>`<option value="${x.id}">${esc(x.title)}（${cat(x.category).name}）</option>`).join('')}</select></div><div class="sheetactions"><button class="primary" id="doConnect">接続する</button></div>`);$('doConnect').onclick=()=>{let to=$('targetNode').value;if(!to)return;if(state.edges.some(e=>(e.from===n.id&&e.to===to)||(e.from===to&&e.to===n.id))){toast('すでに接続されています');return}state.edges.push({from:n.id,to});save();closeSheet();render();toast('関連線を追加しました')}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('addBtn').onclick=()=>addForm();$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='knowledge-atlas-backup.json';a.click();URL.revokeObjectURL(a.href);toast('バックアップを書き出しました')};
+function settings(){openSheet('設定',`<p class="hint">データはこのiPhoneのブラウザ内に保存されます。ブラウザデータの削除や端末変更に備えて、定期的にバックアップしてください。</p><div class="sheetactions"><button id="importBtn">バックアップを読み込む</button><button class="danger" id="clearBtn">初期状態に戻す</button></div>`);$('importBtn').onclick=()=>$('importFile').click();$('clearBtn').onclick=()=>{if(confirm('保存データを初期状態に戻しますか？')){localStorage.removeItem('knowledgeAtlasV1');location.reload()}}}
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.nodes)||!Array.isArray(d.edges))throw Error();state.nodes=d.nodes;state.edges=d.edges;state.nextId=d.nextId||100;save();closeSheet();render();toast('バックアップを復元しました')}catch(err){toast('読み込めないファイルです')}e.target.value=''};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');if(b.dataset.tab==='add')addForm();if(b.dataset.tab==='settings')settings();if(b.dataset.tab==='list'){state.filter='all';renderList();$('listSection').scrollIntoView({behavior:'smooth'})}if(b.dataset.tab==='map')window.scrollTo({top:0,behavior:'smooth'})});
+function svgPoint(e){let pt=$('map').createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;let p=pt.matrixTransform($('map').getScreenCTM().inverse());return{x:(p.x-view.tx)/view.scale,y:(p.y-view.ty)/view.scale}}
+$('map').addEventListener('pointerdown',e=>{let g=e.target.closest('.node');if(g){let id=g.dataset.id,n=state.nodes.find(x=>x.id===id);selected=id;longFired=false;let start=svgPoint(e);longTimer=setTimeout(()=>{longFired=true;drag={id,offset:{x:n.x-start.x,y:n.y-start.y}};toast('移動できます')},420);drag={pending:true,id,start,origin:{x:n.x,y:n.y},pointer:{x:e.clientX,y:e.clientY}};}else{drag={pan:true,pointer:{x:e.clientX,y:e.clientY},origin:{x:view.tx,y:view.ty}}} $('map').setPointerCapture(e.pointerId)});
+$('map').addEventListener('pointermove',e=>{if(!drag)return;if(drag.pending&&Math.hypot(e.clientX-drag.pointer.x,e.clientY-drag.pointer.y)>8){clearTimeout(longTimer);drag.pan=true;drag.pending=false;drag.pointer={x:e.clientX,y:e.clientY};drag.origin={x:view.tx,y:view.ty}}if(drag.id&&drag.offset){let p=svgPoint(e),n=state.nodes.find(x=>x.id===drag.id);n.x=p.x+drag.offset.x;n.y=p.y+drag.offset.y;render()}else if(drag.pan){view.tx=drag.origin.x+e.clientX-drag.pointer.x;view.ty=drag.origin.y+e.clientY-drag.pointer.y;applyView()}});
+$('map').addEventListener('pointerup',e=>{clearTimeout(longTimer);if(drag&&!drag.pan&&!drag.offset&&drag.id){openNode(drag.id)}else if(drag&&drag.offset){save();render()}drag=null});
+$('zoomIn').onclick=()=>{view.scale=Math.min(2.2,view.scale*1.2);applyView()};$('zoomOut').onclick=()=>{view.scale=Math.max(.55,view.scale/1.2);applyView()};$('resetView').onclick=()=>{view={scale:1,tx:0,ty:0};applyView()};
+load();render();
+</script>
+</body></html>
